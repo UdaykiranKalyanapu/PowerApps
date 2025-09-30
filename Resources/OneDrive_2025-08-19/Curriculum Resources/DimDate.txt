@@ -1,0 +1,21 @@
+dimDate = ADDCOLUMNS(
+    CALENDARAUTO(),
+    "MonthID", MONTH([Date]),
+    "Month", FORMAT([Date], "MMM"),
+    "DayNumber", DAY([Date]),
+    "DayName", FORMAT([Date], "dddd"),
+    "DayID", WEEKDAY([Date], 2),
+    "Year", YEAR([Date]),
+    "Today", TODAY(),
+    // Add a SchoolYear column that adjusts the year based on the month
+    "SchoolYear", IF(
+        MONTH([Date]) >= 9,
+        YEAR([Date])+1,
+        YEAR([Date])
+    ),
+    "SchoolMonthID", if (MONTH([Date]) >= 9,
+        Month([Date])-9,
+        Month([Date])+3
+),
+"Report Refresh",Now() //We'll use this to display the report refresh date
+)

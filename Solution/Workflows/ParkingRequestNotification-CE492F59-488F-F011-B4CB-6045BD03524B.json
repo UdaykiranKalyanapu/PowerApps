@@ -1,0 +1,270 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "pc_sharedcommondataserviceforapps_03fa0"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      },
+      "shared_office365_5": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "pc_sharedoffice365_6e7d1"
+        },
+        "api": {
+          "name": "shared_office365"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "When_a_row_is_added_to_parking_request_table": {
+          "metadata": {
+            "operationMetadataId": "d4ef9b19-c718-4be2-a697-c964f0ab1691"
+          },
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "subscriptionRequest/message": 1,
+              "subscriptionRequest/entityname": "pc_parkingrequest",
+              "subscriptionRequest/scope": 4
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      },
+      "actions": {
+        "Get_a_row_by_ID_from_Vehicle_Table": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "ba692cdf-bcb2-41bd-8f81-c9630efb4184"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "GetItem",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "pc_vehicles",
+              "recordId": "@triggerOutputs()?['body/_pc_vehicle_value']"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Initialize_variable_for_request_Name": {
+          "runAfter": {
+            "Get_a_row_by_ID_from_Vehicle_Table": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "cfd20827-6f68-438d-a7b9-9bb03fea6a1b"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "varRequestName",
+                "type": "string",
+                "value": "@triggerOutputs()?['body/pc_parkingrequestname']"
+              }
+            ]
+          }
+        },
+        "Initialize_variable_for_request_date": {
+          "runAfter": {
+            "Initialize_variable_for_request_Name": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "90fa8c63-9e70-400f-8e77-6bd5b4c9ed34"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "varRequestDate",
+                "type": "string",
+                "value": "@{formatDateTime(triggerOutputs()?['body/pc_parkingrequestdatatime'],'yyyy-ddTHH:mm:ssZ')}"
+              }
+            ]
+          }
+        },
+        "Initialize_variable_for_Vehicle_Name": {
+          "runAfter": {
+            "Initialize_variable_for_request_date": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "c732e630-ab07-4354-b261-c26d3bf386a5"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "varVehicleName",
+                "type": "string",
+                "value": "@outputs('Get_a_row_by_ID_from_Vehicle_Table')?['body/pc_vehiclename']"
+              }
+            ]
+          }
+        },
+        "List_rows": {
+          "runAfter": {
+            "Initialize_variable_for_Vehicle_Name": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "ec425e1a-e043-428b-964e-56d91f3379ef"
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "entityName": "pc_parkingrequests",
+              "$filter": "pc_parkingrequestdatatime ge @{formatDateTime(convertTimeZone(formatDateTime(utcNow(),'yyyy-MM-ddT00:00:00'),'UTC','Eastern Standard Time'),'yyyy-MM-ddTHH:mm:ssZ')\r\n} and pc_parkingrequestdatatime le @{formatDateTime(convertTimeZone(formatDateTime(utcNow(),'yyyy-MM-ddT23:59:59'),'UTC','Eastern Standard Time'),'yyyy-MM-ddTHH:mm:ssZ')\r\n}"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "check_less_than_or_equal_to_15": {
+          "actions": {
+            "Cut_OFF_at_5_pm": {
+              "actions": {
+                "Send_an_email_(V2)": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "165647cb-3864-47ac-abe5-0e04acb140ca"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_office365_5",
+                      "operationId": "SendEmailV2",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
+                    },
+                    "parameters": {
+                      "emailMessage/To": "udaykalyanapu@kaludayk.onmicrosoft.com",
+                      "emailMessage/Subject": "Parking Request Confirmation @{variables('varVehicleName')}",
+                      "emailMessage/Body": "<p>Please be advised that your parking request for vehicle @{variables('varVehicleName')} today has been granted.<br>\n<br>\nRequest id : @{variables('varRequestName')}<br>\n<br>\nMany thanks,<br>\nContoso School Administration<br>\n</p>",
+                      "emailMessage/Importance": "Normal"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              },
+              "runAfter": {},
+              "else": {
+                "actions": {
+                  "Send_an_email_(V2)_2": {
+                    "runAfter": {},
+                    "metadata": {
+                      "operationMetadataId": "f6885c99-16e7-4933-aa8a-4f68559ed834"
+                    },
+                    "type": "OpenApiConnection",
+                    "inputs": {
+                      "host": {
+                        "connectionName": "shared_office365_5",
+                        "operationId": "SendEmailV2",
+                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
+                      },
+                      "parameters": {
+                        "emailMessage/To": "udaykalyanapu@kaludayk.onmicrosoft.com",
+                        "emailMessage/Subject": "Parking Request is too late",
+                        "emailMessage/Body": "<p>Hello,<br>\nYou Parking Request for vehicle @{variables('varVehicleName')} &nbsp;was recived after 5pm.<br>\nThe Inspection is closed after 5pm.<br>\nPlease submit your request &nbsp;before 5pm Tomorrow.<br>\n<br>\nThanks!</p>",
+                        "emailMessage/Importance": "Normal"
+                      },
+                      "authentication": "@parameters('$authentication')"
+                    }
+                  }
+                }
+              },
+              "expression": {
+                "lessOrEquals": [
+                  "@int(\r\n  formatDateTime(\r\n    convertTimeZone(triggerOutputs()?['body/pc_parkingrequestdatatime'], 'UTC', 'Eastern Standard Time'),\r\n    'HH'\r\n  )\r\n)\r\n",
+                  17
+                ]
+              },
+              "metadata": {
+                "operationMetadataId": "ece58e16-c8e5-4e57-a172-d0dd749057ef"
+              },
+              "type": "If"
+            }
+          },
+          "runAfter": {
+            "List_rows": [
+              "Succeeded"
+            ]
+          },
+          "else": {
+            "actions": {
+              "Send_an_email_(V2)_3": {
+                "runAfter": {},
+                "metadata": {
+                  "operationMetadataId": "cd5508ac-a1fe-4ad4-abfc-94ef1d018cef"
+                },
+                "type": "OpenApiConnection",
+                "inputs": {
+                  "host": {
+                    "connectionName": "shared_office365_5",
+                    "operationId": "SendEmailV2",
+                    "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
+                  },
+                  "parameters": {
+                    "emailMessage/To": "udaykalyanapu@kaludayk.onmicrosoft.com",
+                    "emailMessage/Subject": "The Parking Request is denied",
+                    "emailMessage/Body": "<p>Hello,<br>\nThe requested vehicle **@{variables('varVehicleName')}** today was declined.<br>\nThe Request Id is @{variables('varRequestName')}.<br>\n<br>\nPlease reach administration for immediate assistance.<br>\n<br>\nThanks!</p>",
+                    "emailMessage/Importance": "Normal"
+                  },
+                  "authentication": "@parameters('$authentication')"
+                }
+              }
+            }
+          },
+          "expression": {
+            "lessOrEquals": [
+              "@length(outputs('List_rows')?['body/value'])",
+              15
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "87c880cc-7abf-4f15-870b-c09423503f92"
+          },
+          "type": "If"
+        }
+      }
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

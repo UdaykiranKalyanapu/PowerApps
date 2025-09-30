@@ -1,0 +1,16 @@
+Loans Reminder Email
+mailto:Michael.O'Brien@example.com?subject=Your have an outstanding loan for A Tale of Two Cities&body=Please be advised that the due date for the book was 1/22/2020 and it is currently 0 day(s) overdue
+
+
+Loans Reminder Email = 
+"mailto:" & RELATED(Student[Email]) & //Reaches out to a related table to pull in the email address
+"?subject=" & 
+"Your have an outstanding loan for " &Loans[pu_bookname] &
+"&body=" & 
+"Please be advised that the due date for the book was "& Loans[Date Due] & " and it is currently "& Loans[Days Overdue] & " day(s) overdue"
+
+
+Days Overdue = if(Loans[pu_isoverdue]=false(),0,today()-Loans[Date Due])
+
+
+

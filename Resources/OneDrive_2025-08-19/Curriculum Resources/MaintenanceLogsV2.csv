@@ -1,0 +1,11 @@
+﻿Date Observed,Priority,Description,Location,Service Area,Date Scheduled,Date Completion
+1/08/2025,Low,"Blocked sink",B02,Plumbing,1/15/2025 08:00,01/18/2025
+1/06/2025,Not set,"Printer not working broken",B04,Electrical,1/10/2025 08:00,1/09/2025
+1/03/2025,Medium,"Floor requires deep cleaning.",B04,Other,01/08/2025 00:00,
+1/08/2025,Not set,"Radiator temperature cannot be changed",B04,Plumbing,1/14/2025 08:00,1/20/2025
+1/20/2025,Medium,"The lock is stiff",B02,Building Work,,
+1/08/2025,Low,"Floor requires cleaning.",B03,Cleaning,1/21/2025 00:00,
+1/10/2025,High,"The door lock is broken.",B02,Other,1/21/2025 00:00,
+1/10/2025,Low,"One of the chairs has a broken leg ",B03,Other,1/15/2025 00:00,
+1/10/2025,Medium,"The radiator valve cannot be turned",B02,Plumbing,1/13/2025 00:00,
+1/10/2025,Low,"The plugs do not have any power",B01,Electrical,1/15/2025 00:00,
